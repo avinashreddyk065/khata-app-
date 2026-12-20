@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Khata owner console</title>
+<meta name="claude:search" content="An owner console for a small village daily-collection finance business, with a left sidebar and a light theme. Sections for today's collections, accounts split by collector into groups led by a group leader and individual borrowers, overdue aging, evening cash handover, collector routes with stop order, monthly reports with Excel backup, and settings. Similar to a loan book or field collection operations dashboard.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Telugu:wdth,wght@75..100,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f0f1ed,#121014);--card:light-dark(#ffffff,#1c181d);--ink:light-dark(#1d2b5c,#e8ebf7);--mute:light-dark(#5f6680,#a9a3b8);--line:light-dark(#e3e4df,#332c33);--soft:light-dark(#f6f6f3,#241f25);
+--cover:#7a1e2c;--tur:#f2b705;--paid:light-dark(#1f7a4d,#5fcf95);--late:light-dark(#b3162b,#ff8b9a);
+--t-blue:light-dark(#dbe7f7,#1e2a3d);--t-lilac:light-dark(#ece0f5,#2c2136);--t-green:light-dark(#dcefd6,#1d2e21);--t-orange:light-dark(#ffe0c7,#3a2618);
+--ease-drawer:cubic-bezier(0.32,0.72,0,1);--ease-out:cubic-bezier(0.23,1,0.32,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Anek Telugu",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3{margin:0;line-height:1.1;font-weight:700;font-variation-settings:"wdth" 85}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:600;background:var(--soft);transition:transform 120ms var(--ease-out)}
+button:active{transform:scale(.97)}
+input,select{min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px;width:100%}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hide{display:none!important}
+.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+/* v3 shared bits */
+.col span.av{display:grid;font-size:17px;color:#fff;line-height:1}
+.tool{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.split{display:flex;height:34px;border-radius:8px;overflow:hidden;background:var(--line)}
+.split i{display:flex;align-items:center;padding:0 8px;font-style:normal;font-size:14px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden}
+.gact .pri,.gact .ink{border-radius:12px}
+
+.grid2c{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.grid2c{grid-template-columns:minmax(0,1fr)}}
+.sec{padding:16px}
+.sec h2{font-size:21px;margin-bottom:2px}
+.sec>p.mute{font-size:14px;margin:0 0 10px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .grow{flex:1;min-width:0}
+.row b{display:block;line-height:1.25}
+.row .s{font-size:13px;color:var(--mute);display:block;line-height:1.3}
+.row .amt{font-weight:700;font-size:17px;white-space:nowrap}
+.row .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.sm{min-height:36px;font-size:14px;padding:0 10px;border-radius:10px;display:inline-flex;align-items:center;gap:5px;text-decoration:none;font-weight:600}
+.sm svg{width:16px;height:16px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:160px;padding-top:10px}
+.bars div{flex:1;background:var(--t-blue);border-radius:4px 4px 0 0;position:relative;min-height:2px}
+.bars div.hi{background:var(--cover)}
+.bars div:hover::after,.bars div:focus::after{content:attr(data-t);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--card);font-size:12px;padding:2px 6px;border-radius:6px;white-space:nowrap;z-index:2}
+.bx{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:4px}
+.hbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.hbar i{display:block;height:100%;background:var(--paid)}
+.feed .row .t{font-size:13px;color:var(--mute);width:44px;flex:none}
+.tbl{width:100%;font-size:14px}
+.tbl th,.tbl td{padding:8px}
+.tag2{font-size:12px;font-weight:700;border-radius:6px;padding:0 6px;background:var(--soft);color:var(--mute)}
+.ho td{vertical-align:middle}
+.ho input,.ho select{min-height:40px;font-size:15px}
+.ho .num{width:100px}
+.tot{display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:12px;font-weight:700}
+.tot b{font-size:24px;font-variation-settings:"wdth" 80}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.switch b{display:block}.switch span{font-size:13px;color:var(--mute)}
+.switch input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none}
+.switch select,.switch input:not([type=checkbox]){width:140px;flex:none}
+.past{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px}
+.stop{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.stop .k{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--card);display:grid;place-items:center;font-size:13px;font-weight:700}
+.stop.g .k{background:var(--cover);color:#fff}
+.legs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--card);padding:10px 16px;border-radius:12px;font-weight:600;z-index:60;transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out);pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion:reduce){.toast{transform:translateX(-50%)}}
+</style>
+</head>
+<body>
+
+<style>
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+aside{background:var(--card);border-right:1.5px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 18px}
+.brand .mk{width:38px;height:38px;border-radius:10px;background:var(--cover);color:var(--tur);display:grid;place-items:center;font-weight:800;font-size:20px;box-shadow:inset 5px 0 0 var(--tur)}
+.brand b{display:block;font-size:20px;line-height:1.1}
+.brand span{font-size:13px;color:var(--mute)}
+.grp{font-size:13px;color:var(--mute);padding:14px 10px 4px}
+nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;text-decoration:none;color:var(--ink);font-weight:600;min-height:44px}
+nav a:hover{background:var(--soft)}
+nav a[aria-current=page]{background:var(--cover);color:#fff}
+nav a .n{margin-left:auto;font-size:12px;font-weight:700;background:#ffe0c7;color:#8a3a00;border-radius:20px;padding:0 8px}
+nav a[aria-current=page] .n{background:var(--tur);color:#2a1a00}
+.me{margin-top:auto;display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:14px;padding:10px 12px}
+.me b{display:block;font-size:15px;line-height:1.2}.me span{font-size:13px;color:var(--mute)}
+.topbar{display:none}
+@media(max-width:959px){
+ .shell{grid-template-columns:minmax(0,1fr)}
+ aside{position:fixed;inset:0 auto 0 0;width:min(280px,84vw);z-index:30;transform:translateX(-102%);transition:transform 280ms var(--ease-drawer)}
+ aside.open{transform:none;box-shadow:0 0 0 100vmax rgba(20,10,15,.4)}
+ .topbar{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--card);border-bottom:1.5px solid var(--line);position:sticky;top:0;z-index:10}
+ .topbar b{font-size:18px}
+ .topbar button{min-height:44px;width:44px;padding:0;display:grid;place-items:center;background:var(--soft)}
+}
+</style>
+<div class="shell">
+<aside id="side">
+  <div class="brand"><span class="mk">ఖ</span><div><b>Khata</b><span>Owner console</span></div></div>
+  <nav id="nav"></nav>
+  <div class="me"><span class="av sm" style="background:var(--cover)">O</span><div><b>Owner</b><span>Full access</span></div></div>
+</aside>
+
+<div>
+<div class="topbar"><button id="menu" aria-label="Open menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><b id="tb-title">Accounts</b></div>
+
+<style>
+main{padding:26px clamp(16px,3vw,36px) 48px;max-width:1320px}
+.ph{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.ph h1{font-size:clamp(30px,4vw,40px)}
+.ph p{margin:4px 0 0;color:var(--mute)}
+.ph .sp{flex:1}
+.search{position:relative;width:min(320px,100%)}
+.search svg{position:absolute;left:12px;top:12px;color:var(--mute)}
+.search input{padding-left:40px;background:var(--card)}
+.pri{background:var(--cover);color:#fff;display:inline-flex;align-items:center;gap:6px}
+.ink{background:var(--ink);color:var(--card)}
+.ghost{background:transparent;border:1.5px solid var(--line)}
+/* collector switcher */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:18px}
+.col{display:flex;align-items:center;gap:12px;text-align:start;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:14px;min-height:76px}
+.col[aria-pressed=true]{border-color:var(--cover);box-shadow:inset 0 0 0 1.5px var(--cover)}
+.col b{display:block;font-size:17px;line-height:1.2}
+.col span{font-size:13px;color:var(--mute);display:block;line-height:1.3}
+.av{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;font-size:17px;background:#2e6f8e;overflow:hidden;object-fit:cover}
+.av.sm{width:36px;height:36px;font-size:15px}
+.av.lg{width:64px;height:64px;font-size:24px}
+img.av{background:var(--soft)}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.tile{border-radius:18px;padding:14px 16px}
+.tile span{font-size:14px;display:block}
+.tile b{display:block;font-size:clamp(26px,3vw,34px);font-variation-settings:"wdth" 80;line-height:1.1;margin-top:4px}
+.tile small{font-size:13px;color:var(--mute)}
+@media(max-width:720px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* tabs */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tab{border:1.5px solid var(--line);background:var(--card);border-radius:22px;min-height:42px;padding:0 16px}
+.tab[aria-selected=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.tab .c{display:inline-block;margin-left:6px;font-size:13px;border-radius:20px;padding:0 7px;background:var(--soft);color:var(--ink)}
+.tab[aria-selected=true] .c{background:var(--tur);color:#2a1a00}
+.tabs .sort{margin-left:auto;width:auto;min-width:180px}
+/* layout with rail */
+.wrap2{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+@media(max-width:1180px){.wrap2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:20px}
+</style>
+
+<style>
+/* group cards */
+.gc{padding:16px;margin-bottom:12px}
+.gh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+.gh .nm{font-size:19px;font-weight:700;line-height:1.2}
+.lead{display:inline-block;font-size:12px;font-weight:700;background:var(--tur);color:#2a1a00;border-radius:6px;padding:0 7px;margin-left:6px;vertical-align:2px}
+.gh .sub{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:2px 14px}
+.gh .sub span{display:inline-flex;align-items:center;gap:4px}
+.gh .sub svg{width:15px;height:15px}
+.gh .bal{text-align:end}
+.gh .bal b{display:block;font-size:22px;font-variation-settings:"wdth" 80}
+.gh .bal span{font-size:13px;color:var(--mute)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;border-radius:8px;padding:1px 8px;white-space:nowrap}
+.chip.ok{background:var(--t-green);color:var(--paid)}
+.chip.late{background:var(--t-orange);color:var(--late)}
+.chip.warn{background:#fff1c7;color:#6b4d00}
+.chip.info{background:var(--t-blue);color:var(--ink)}
+.gstrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--soft);border-radius:14px;margin-top:14px;padding:10px 4px}
+.gstrip div{padding:0 12px;border-left:1.5px solid var(--line)}
+.gstrip div:first-child{border-left:0}
+.gstrip span{display:block;font-size:12px;color:var(--mute);line-height:1.2}
+.gstrip b{font-size:16px}
+@media(max-width:560px){.gstrip{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:10px}.gstrip div:nth-child(3){border-left:0}}
+.gact{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.gact>*{min-height:40px;font-size:15px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;border-radius:12px;padding:0 12px;font-weight:600}
+.gact .grow{margin-left:auto}
+.expand svg{transition:transform 200ms var(--ease-out)}
+.expand[aria-expanded=true] svg{transform:rotate(180deg)}
+/* members table */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;font-weight:600;color:var(--mute);text-align:start;padding:8px 10px;border-bottom:1.5px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--soft)}
+td.r,th.r{text-align:end}
+.who{display:flex;align-items:center;gap:10px}
+.who b{display:block;line-height:1.2}
+.who span{font-size:13px;color:var(--mute)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;width:90px}
+.bar i{display:block;height:100%;background:var(--paid)}
+.members{margin-top:12px;border-top:1.5px dashed var(--line);padding-top:4px}
+.empty{padding:26px;text-align:center;color:var(--mute)}
+@media(max-width:720px){
+ table.stack thead{display:none}
+ table.stack tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 4px;border-bottom:1px solid var(--line)}
+ table.stack td{border:0;padding:0}
+ table.stack td.who-cell{grid-column:1}
+ table.stack td.bal-cell{grid-column:2;grid-row:1;text-align:end;font-weight:700}
+ table.stack td.mini{grid-column:1/-1;font-size:13px;color:var(--mute)}
+ table.stack td.mini::before{content:attr(data-l)": ";}
+ table.stack td.st{grid-column:1/-1}
+ table.stack td.pg{display:none}
+}
+</style>
+
+<style>
+/* right rail */
+.rail{padding:16px;position:sticky;top:18px}
+.rail h2{font-size:20px;margin-bottom:4px}
+.rail p.mute{font-size:14px;margin:0 0 10px}
+.att{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:12px;border:1.5px solid var(--line);border-radius:14px;margin-top:8px;text-align:start;background:var(--card);width:100%;min-height:0;font-weight:400}
+.att.hot{background:light-dark(#fff4ec,#2c1f18);border-color:light-dark(#ffcfa8,#5a3a24)}
+.att .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--t-orange);color:var(--late)}
+.att b{display:block;font-size:15px;line-height:1.25}
+.att span{font-size:13px;color:var(--mute);line-height:1.3;display:block}
+/* drawer */
+.dw{position:fixed;inset:0;z-index:40;visibility:hidden;transition:visibility 0s linear 320ms}
+.dw.on{visibility:visible;transition:visibility 0s}
+.dw .bd{position:absolute;inset:0;background:rgba(20,10,15,.45);opacity:0;transition:opacity 320ms var(--ease-drawer)}
+.dw.on .bd{opacity:1}
+.dw .pn{position:absolute;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--card);padding:20px;overflow:auto;transform:translateX(100%);transition:transform 320ms var(--ease-drawer)}
+.dw.on .pn{transform:none}
+@media (prefers-reduced-motion:reduce){.dw .pn{transform:none;opacity:0;transition:opacity 200ms ease}.dw.on .pn{opacity:1}}
+.dw h2{font-size:28px}
+.dw .x{position:absolute;top:14px;right:14px;width:44px;padding:0}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.figs div{background:var(--soft);border-radius:14px;padding:10px 12px}
+.figs span{font-size:13px;color:var(--mute);display:block}
+.figs b{font-size:22px;font-variation-settings:"wdth" 80}
+.figs .bad b{color:var(--late)}
+label{display:block;font-size:14px;font-weight:600;margin-top:12px}
+label>input,label>select{margin-top:4px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);padding:4px;border-radius:14px;margin-top:12px}
+.seg button{background:transparent}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 0 0 1.5px var(--line)}
+.err{color:var(--late);font-size:14px;min-height:20px;margin-top:8px}
+.btns{display:flex;gap:8px;margin-top:18px}.btns>*{flex:1}
+.photo{display:flex;align-items:center;gap:12px;margin-top:12px}
+.photo label{margin:0}
+.hist div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.placeholder{padding:28px;max-width:640px}
+.placeholder h2{font-size:24px;margin-bottom:6px}
+.placeholder ul{margin:10px 0 0;padding-left:20px;color:var(--mute)}
+
+/* fixes after review */
+.who span.av,.col span.av,.me span.av{color:#fff}
+.att span.ic{color:var(--late)}
+.who span.av{font-size:15px}.who span.av.lg{font-size:24px}
+a{color:var(--ink)}
+.gact a{color:var(--ink)}
+@media(max-width:720px){
+ .ph .search{width:100%;order:3}.ph .sp{display:none}.ph #newloan{order:4;width:100%;justify-content:center}
+ .cols{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;margin-inline:-16px;padding-inline:16px}
+ .cols .col{flex:0 0 78%;scroll-snap-align:start}
+ .gh{grid-template-columns:auto minmax(0,1fr)}
+ .gh .bal{grid-column:1/-1;text-align:start;display:flex;align-items:baseline;gap:8px;background:var(--soft);border-radius:12px;padding:8px 12px}
+ .gact .grow{margin-left:0}
+ table.stack td.mini{grid-column:auto;text-align:start}
+ table.stack td.mini+td.mini{text-align:end}
+}
+
+/* house location picker */
+.locf{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px 14px;margin:14px 0 0}
+.locf legend{font-size:14px;font-weight:700;padding:0 6px}
+.lstat{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:15px}
+.lstat .dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--t-orange);color:var(--late)}
+.lstat.set .dot{background:var(--t-green);color:var(--paid)}
+.lstat b{display:block;line-height:1.2}.lstat span{font-size:13px;color:var(--mute);display:block;line-height:1.3}
+.lstat a{margin-left:auto;font-size:14px;font-weight:600;white-space:nowrap}
+.lbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.lbtns>*{flex:1 1 180px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:12px;font-weight:600;text-decoration:none;font-size:15px}
+.gpsb{background:var(--ink);color:var(--card)}
+.lmsg{font-size:14px;margin-top:8px;min-height:0}
+.lmsg.bad{color:var(--late)}
+.chk{display:flex;align-items:center;gap:8px;font-weight:500;margin-top:10px}
+.chk input{width:20px;height:20px;min-height:0;margin:0}
+.nl{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--late)}
+.nl svg{width:13px;height:13px}
+</style>
+
+<main id="main"></main>
+</div>
+</div>
+
+<div class="dw" id="dw" aria-hidden="true"><div class="bd" data-close></div><div class="pn" role="dialog" aria-modal="true" id="pn"></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const ds=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const diffD=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const TODAY=ds(new Date());
+const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dm=s=>{const d=pd(s);return `${d.getDate()} ${MON[d.getMonth()]}`};
+const tm=t=>{const d=new Date(t);return `${p2(d.getHours())}:${p2(d.getMinutes())}`};
+const days=n=>n===1?'1 day':`${n} days`;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function km(a,b){const p=Math.PI/180,dl=(b[0]-a[0])*p,dn=(b[1]-a[1])*p;const h=Math.sin(dl/2)**2+Math.cos(a[0]*p)*Math.cos(b[0]*p)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(h))}
+const IC={
+ pin:'<svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+ ph:'<svg class="i" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+ msg:'<svg class="i" viewBox="0 0 24 24"><path d="M4 20l1.5-4A8 8 0 1 1 8.5 19z"/></svg>',
+ users:'<svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>',
+ user:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+ down:'<svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+ plus:'<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+ search:'<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>',
+ alert:'<svg class="i" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
+ cal:'<svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+ cam:'<svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+ x:'<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+ edit:'<svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+ hand:'<svg class="i" viewBox="0 0 24 24"><path d="M4 14h5l3 2h4a2 2 0 0 0 0-4h-3M4 14v6M8 20h7l6-5-2-2-5 3"/><circle cx="15" cy="6" r="3"/></svg>',
+ doc:'<svg class="i" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>',
+ dl:'<svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+ today:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
+ book:'<svg class="i" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>',
+ late:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5M12 15.5v.5"/></svg>',
+ cash:'<svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>',
+ route:'<svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg>',
+ chart:'<svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+ gear:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>'};
+
+/* ================= data ================= */
+const KEY='khata-owner-v3';
+const R=(()=>{let s=17;return()=>{s=(s*9301+49297)%233280;return s/233280}})();
+function seed(){
+  const cols=[{id:'u1',name:'Ravi',route:'Bhimavaram to Tanuku',pin:'1111',start:[16.5449,81.5212]},{id:'u2',name:'Suresh',route:'Bhimavaram to Palakollu',pin:'2222',start:[16.5449,81.5212]}];
+  const VC={Bhimavaram:[16.5449,81.5212],Undi:[16.5936,81.4685],Tanuku:[16.7566,81.6817],Attili:[16.6880,81.6060],Veeravasaram:[16.5330,81.6190],Palakollu:[16.5167,81.7300]};
+  const V1=['Bhimavaram','Undi','Tanuku','Attili'],V2=['Bhimavaram','Veeravasaram','Palakollu'];
+  const groups=[{id:'g1',name:'Satyanarayana group',col:'u1'},{id:'g2',name:'Lakshmi mahila group',col:'u1'},{id:'g3',name:'Prasad group',col:'u2'}];
+  const plan=[['g1',[['Satyanarayana',1],['Suresh K'],['Ramesh'],['Santosh'],['Avinash']]],['g2',[['Lakshmi',1],['Padma'],['Durga'],['Kumari'],['Sita'],['Vani']]],['g3',[['Prasad',1],['Raju'],['Kiran'],['Murali']]],
+    [null,[['Venkatesh'],['Srinivas'],['Anjali'],['Bhavani']],'u1'],[null,[['Nagamani'],['Ravi Teja'],['Swathi'],['Gopi']],'u2']];
+  const people=[],pays=[];let k=0;
+  plan.forEach(([gid,list,c])=>{
+    const col=gid?groups.find(g=>g.id===gid).col:c,vill=col==='u1'?V1:V2,rel=[.98,.93,.85,.6,.95,.9][k%6];
+    const gv=gid?vill[Math.floor(R()*vill.length)]:null;
+    list.forEach(([n,isLead])=>{
+      const village=gv||vill[Math.floor(R()*vill.length)],vc=VC[village];
+      const amt=gid?[10000,15000,20000][Math.floor(R()*3)]:[20000,30000,50000][Math.floor(R()*3)];
+      const p={id:'p'+k,name:n,phone:'9'+String(800000000+Math.floor(R()*199999999)),village,col,group:gid,lead:!!isLead,photo:'',
+        lat:+(vc[0]+(R()-.5)*.012).toFixed(6),lng:+(vc[1]+(R()-.5)*.012).toFixed(6),locSrc:'gps',locAcc:8+Math.floor(R()*20),
+        lid:'L'+k,amt,days:100,inst:Math.round(amt*1.2/1000)*10,given:addD(TODAY,-(8+Math.floor(R()*50))),promise:'',note:'',past:[]};
+      if(R()<.35){const pa=[10000,20000][Math.floor(R()*2)];p.past.push({lid:'O'+k,amt:pa,inst:Math.round(pa*1.2/1000)*10,days:100,given:addD(p.given,-130),closed:addD(p.given,-12),paid:pa*1.2,onTime:80+Math.floor(R()*20)})}
+      people.push(p);
+      if(isLead)groups.find(g=>g.id===gid).leader=p.id;
+      const r=gid?rel:[.97,.8,.6,.9][k%4];
+      for(let d=p.given;d<=TODAY;d=addD(d,1)){if(d===TODAY&&R()<.5)continue;if(R()<r)pays.push({id:uid()+k,cid:p.id,lid:p.lid,amt:p.inst,date:d,ts:pd(d).getTime()+(9+Math.floor(R()*8))*36e5+Math.floor(R()*3e6),via:gid?'leader':'direct',by:col})}
+      k++;
+    });
+  });
+  ['Kiran','Swathi'].forEach(n=>{const p=people.find(x=>x.name===n);p.lat=p.lng=null;p.locSrc='later'});
+  const du=people.find(p=>p.name==='Durga');du.promise=addD(TODAY,2);du.note='Husband in hospital, will pay Tuesday';
+  const cash={};for(let i=1;i<=6;i++){const d=addD(TODAY,-i);cash[d]={};cols.forEach(c=>{const e=pays.filter(x=>x.date===d&&x.by===c.id).reduce((s,x)=>s+x.amt,0);cash[d][c.id]=i===3&&c.id==='u2'?e-360:e})}
+  return{cols,groups,people,pays,cash,cfg:{days:100,rate:20,leaderCovers:true,gpsAcc:50}};
+}
+let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!D||!D.people)D=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Could not save on this device')}};save();
+
+/* ================= helpers ================= */
+const active=p=>!!p.lid&&p.amt>0;
+function loan(p){
+  if(!active(p))return{paid:0,total:0,bal:0,arrears:0,missed:0,left:0,today:false,onTime:null,none:true};
+  const ps=D.pays.filter(x=>x.cid===p.id&&x.lid===p.lid),paid=ps.reduce((s,x)=>s+x.amt,0),total=p.inst*p.days,bal=Math.max(0,total-paid);
+  const run=Math.max(0,Math.min(p.days,diffD(p.given,TODAY))),arrears=Math.max(0,p.inst*run-paid);
+  const dates=new Set(ps.map(x=>x.date)),onTime=run?Math.min(100,Math.round(dates.size/run*100)):null;
+  return{paid,total,bal,arrears,missed:Math.floor(arrears/p.inst),left:Math.ceil(bal/p.inst),today:ps.some(x=>x.date===TODAY),todayAmt:ps.filter(x=>x.date===TODAY).reduce((s,x)=>s+x.amt,0),onTime};
+}
+const membersOf=g=>D.people.filter(p=>p.group===g.id).sort((a,b)=>b.lead-a.lead||a.name.localeCompare(b.name));
+const leaderOf=g=>D.people.find(p=>p.id===g.leader);
+const colName=id=>D.cols.find(c=>c.id===id)?.name||'';
+const HUES=['#2e6f8e','#7a1e2c','#8a5a00','#3d6b2f','#5b3d8a','#1d2b5c'];
+const avatar=(name,photo,cls='')=>photo?`<img class="av ${cls}" src="${photo}" alt="${esc(name)}">`:`<span class="av ${cls}" style="background:${HUES[[...String(name)].reduce((s,c)=>s+c.charCodeAt(0),0)%HUES.length]}">${esc(String(name).trim()[0]||'?')}</span>`;
+const pav=(p,cls='')=>avatar(p.name,p.photo,cls);
+const gphoto=g=>leaderOf(g)?.photo||'';
+const wa=(p,t)=>`https://wa.me/91${encodeURIComponent(p.phone)}?text=${encodeURIComponent(t)}`;
+const hasLoc=p=>p.lat!=null&&p.lng!=null;
+const noLocTag=p=>hasLoc(p)?'':`<span class="nl">${IC.pin}No location</span>`;
+function status(l){if(l.none)return'<span class="chip info">No active loan</span>';if(l.bal===0)return'<span class="chip ok">Paid off</span>';if(l.missed>=3)return`<span class="chip late">${days(l.missed)} late</span>`;if(l.missed>0)return`<span class="chip warn">${days(l.missed)} late</span>`;return'<span class="chip ok">On track</span>'}
+function record(v){if(v==null)return'';return v>=90?`<span class="chip ok">Good payer, ${v}%</span>`:v>=70?`<span class="chip warn">Mostly on time, ${v}%</span>`:`<span class="chip late">Irregular, ${v}%</span>`}
+const dailyFor=a=>a?Math.round(a*(1+D.cfg.rate/100)/D.cfg.days/10)*10:'';
+let tt;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2200)}
+function readPhoto(file,cb){const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const c=document.createElement('canvas'),m=Math.min(img.width,img.height);c.width=c.height=160;c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,160,160);URL.revokeObjectURL(u);cb(c.toDataURL('image/jpeg',.8))};img.onerror=()=>toast('That file is not a photo');img.src=u}
+const dueToday=p=>{const l=loan(p);return active(p)&&l.bal>0&&diffD(p.given,TODAY)>=0};
+
+/* ================= shell ================= */
+const NAV=[['Operate',[['today','Today',IC.today],['accounts','Accounts',IC.book],['overdue','Overdue',IC.late],['cash','Cash',IC.cash]]],['Manage',[['collectors','Collectors and routes',IC.route]]],['Insight',[['reports','Reports',IC.chart],['settings','Settings',IC.gear]]]];
+const PAGES={};
+let page=(location.hash||'#today').slice(1);
+function drawNav(){const lateN=D.people.filter(p=>loan(p).missed>=3).length,cashGap=D.cols.some(c=>D.cash[TODAY]?.[c.id]==null);
+  $('nav').innerHTML=NAV.map(([g,items])=>`<div class="grp">${g}</div>`+items.map(([k,t,ic])=>`<a href="#${k}"${k===page?' aria-current="page"':''}>${ic}${t}${k==='overdue'&&lateN?`<span class="n">${lateN}</span>`:''}${k==='cash'&&cashGap?'<span class="n">Due</span>':''}</a>`).join('')).join('')}
+function render(){if(!PAGES[page])page='today';drawNav();$('tb-title').textContent=NAV.flatMap(x=>x[1]).find(x=>x[0]===page)[1];PAGES[page]();bindCommon()}
+window.addEventListener('hashchange',()=>{page=(location.hash||'#today').slice(1);$('side').classList.remove('open');render();window.scrollTo(0,0)});
+$('menu').addEventListener('click',()=>$('side').classList.add('open'));
+document.addEventListener('click',e=>{const s=$('side');if(s.classList.contains('open')&&!s.contains(e.target)&&!e.target.closest('#menu'))s.classList.remove('open')});
+/* delegated actions used across pages */
+function bindCommon(){
+  $('main').querySelectorAll('[data-p]').forEach(r=>{r.addEventListener('click',e=>{if(!e.target.closest('a,button,input,select,label'))person(r.dataset.p)});r.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target===r)person(r.dataset.p)})});
+  $('main').querySelectorAll('[data-ho]').forEach(b=>b.addEventListener('click',()=>handover(b.dataset.ho)));
+  $('main').querySelectorAll('[data-stmt]').forEach(b=>b.addEventListener('click',()=>statement(b.dataset.stmt)));
+  $('main').querySelectorAll('[data-prom]').forEach(b=>b.addEventListener('click',()=>promise(b.dataset.prom)));
+}
+const ph=(h,p,right='')=>`<div class="ph"><div><h1>${h}</h1><p>${p}</p></div><span class="sp"></span>${right}</div>`;
+const tile=(bg,l,v,s)=>`<div class="tile" style="background:var(--${bg})"><span>${l}</span><b>${v}</b><small>${s}</small></div>`;
+
+/* ================= drawer ================= */
+let lastF=null;
+function openDw(h){lastF=document.activeElement;$('pn').innerHTML=`<button class="x" data-close aria-label="Close">${IC.x}</button>`+h;$('dw').classList.add('on');$('dw').setAttribute('aria-hidden','false');$('pn').scrollTop=0;setTimeout(()=>$('pn').querySelector('input:not([type=checkbox]):not([type=file]),select,button:not(.x)')?.focus(),80)}
+function closeDw(){$('dw').classList.remove('on');$('dw').setAttribute('aria-hidden','true');lastF?.focus?.()}
+$('dw').addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeDw()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('dw').classList.contains('on'))closeDw()});
+function confirmDw(title,text,yes,fn){openDw(`<h2>${title}</h2><p class="mute">${text}</p><div class="btns"><button data-close>Cancel</button><button class="pri" id="cy" style="justify-content:center">${yes}</button></div>`);$('cy').addEventListener('click',fn)}
+
+/* ================= location field ================= */
+function parseLoc(t){
+  t=(t||'').trim();if(!t)return null;
+  if(/goo\.gl|maps\.app/.test(t))return{err:'Short share links cannot be read here. Open the link, press and hold on the house, and copy the numbers it shows.'};
+  const pats=[/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/,/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/,/[?&](?:q|query|ll|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/,/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/];
+  for(const r of pats){const m=t.match(r);if(m){const lat=+m[1],lng=+m[2];if(Math.abs(lat)>90||Math.abs(lng)>180)return{err:'Those numbers are not a valid location.'};return{lat,lng,warn:(lat<6||lat>37||lng<68||lng>98)?'This point is outside India. Check the numbers.':''}}}
+  return{err:'Paste two numbers like 16.5449, 81.5212, or a full Google Maps link.'};
+}
+function locField(loc,title='House location'){return`<fieldset class="locf"><legend>${title}</legend><div class="lstat" id="lstat"></div>
+  <div class="lbtns"><button type="button" class="gpsb" id="lgps">${IC.pin}Use my location here</button><a class="ghost" href="https://www.google.com/maps/@16.5449,81.5212,13z" target="_blank" rel="noopener">Find in Google Maps</a></div>
+  <div class="lmsg" id="lmsg" aria-live="polite"></div>
+  <label>Or paste from Google Maps<input id="lpaste" placeholder="16.5449, 81.5212 or a maps link" autocomplete="off"></label>
+  <label class="chk"><input type="checkbox" id="llater"${loc.src==='later'&&loc.lat==null?' checked':''}>Not at the house now. Collector saves it on the first visit.</label></fieldset>`}
+function bindLoc(loc){
+  const draw=()=>{const st=$('lstat'),set=loc.lat!=null;if((set||loc.src==='later')&&$('er'))$('er').textContent='';st.className='lstat'+(set?' set':'');
+    st.innerHTML=set?`<span class="dot">${IC.pin}</span><div><b>Location set</b><span>${(+loc.lat).toFixed(5)}, ${(+loc.lng).toFixed(5)}${loc.src==='gps'?`, phone GPS${loc.acc?` ±${Math.round(loc.acc)} m`:''}`:', from Google Maps'}</span></div><a href="https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}" target="_blank" rel="noopener">Check</a>`
+      :`<span class="dot">${IC.pin}</span><div><b>${loc.src==='later'?'Collector will set it':'Not set yet'}</b><span>${loc.src==='later'?'Saved on the first visit to the house':'Stand at the house and tap the button below'}</span></div>`;
+    $('llater').checked=loc.src==='later'&&!set};
+  const msg=(t,bad)=>{$('lmsg').textContent=t;$('lmsg').className='lmsg'+(bad?' bad':'')};
+  $('lgps').addEventListener('click',()=>{msg('Getting location…');const fail=()=>msg('This preview cannot read the phone GPS. In the real app this button takes the location straight from the phone. For now, paste it from Google Maps.',true);
+    try{navigator.geolocation.getCurrentPosition(p=>{Object.assign(loc,{lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,src:'gps'});const bad=p.coords.accuracy>D.cfg.gpsAcc;msg(bad?`Accuracy is only ±${Math.round(p.coords.accuracy)} m. Step outside and tap again for a better reading.`:'',bad);draw()},fail,{enableHighAccuracy:true,timeout:10000,maximumAge:0})}catch(e){fail()}});
+  $('lpaste').addEventListener('input',e=>{const r=parseLoc(e.target.value);if(!r){msg('');return}if(r.err){msg(r.err,true);return}Object.assign(loc,{lat:r.lat,lng:r.lng,acc:null,src:'maps'});msg(r.warn,!!r.warn);draw()});
+  $('llater').addEventListener('change',e=>{if(e.target.checked)Object.assign(loc,{lat:null,lng:null,acc:null,src:'later'});else if(loc.src==='later')loc.src='';draw()});
+  draw();
+}
+const locOk=loc=>loc.lat!=null||loc.src==='later';
+const locOut=loc=>({lat:loc.lat??null,lng:loc.lng??null,locAcc:loc.acc??null,locSrc:loc.lat!=null?loc.src:'later'});
+const locFrom=p=>({lat:p.lat??null,lng:p.lng??null,acc:p.locAcc??null,src:hasLoc(p)?p.locSrc:(p.locSrc||'')});
+const photoPick=(id,label)=>`<div class="photo"><span id="${id}-pv"></span><label class="ghost" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;cursor:pointer;font-weight:600">${IC.cam}${label}<input type="file" accept="image/*" id="${id}" class="hide"></label></div>`;
+function bindPhoto(id,name,cur,set){const pv=()=>$(id+'-pv').innerHTML=avatar(name()||'?',cur(),'lg');pv();$(id).addEventListener('change',e=>{const f=e.target.files[0];if(f)readPhoto(f,u=>{set(u);pv()})})}
+
+/* ================= ACCOUNTS ================= */
+const S={col:'all',kind:'group',q:'',open:new Set(['g1']),sort:'late'};
+PAGES.accounts=function(){
+  const inCol=p=>S.col==='all'||p.col===S.col,q=S.q.toLowerCase(),match=p=>!q||(p.name+p.village+p.phone).toLowerCase().includes(q);
+  const groups=D.groups.filter(g=>S.col==='all'||g.col===S.col),indiv=D.people.filter(p=>!p.group&&inCol(p));
+  const scope=D.people.filter(inCol),L=new Map(D.people.map(p=>[p.id,loan(p)]));
+  const out=scope.reduce((s,p)=>s+L.get(p.id).bal,0),arr=scope.reduce((s,p)=>s+L.get(p.id).arrears,0),gm=scope.filter(p=>p.group).length;
+  const shownG=groups.filter(g=>membersOf(g).some(match)||g.name.toLowerCase().includes(q));
+  const sorter=(a,b)=>S.sort==='late'?L.get(b.id).missed-L.get(a.id).missed:S.sort==='bal'?L.get(b.id).bal-L.get(a.id).bal:a.name.localeCompare(b.name);
+  const shownI=indiv.filter(match).sort(sorter);
+  $('main').innerHTML=ph('Accounts','Every borrower, split by collector, then into groups and individuals.',`<div class="search">${IC.search}<input id="q" type="search" placeholder="Name, village or phone" value="${esc(S.q)}" aria-label="Search borrowers"></div><button class="pri" id="newloan">${IC.plus}New loan</button>`)+`
+  <div class="cols" role="group" aria-label="Collector">${[{id:'all',name:'All collectors',route:`${D.cols.length} collectors`}].concat(D.cols).map(c=>{const ps=D.people.filter(p=>c.id==='all'||p.col===c.id),ng=D.groups.filter(g=>c.id==='all'||g.col===c.id).length;
+    return`<button class="col" data-col="${c.id}" aria-pressed="${S.col===c.id}">${c.id==='all'?`<span class="av" style="background:var(--ink)">${IC.users}</span>`:avatar(c.name,'')}<div><b>${esc(c.name)}</b><span>${esc(c.route)}</span><span>${ng} groups, ${ps.filter(p=>!p.group).length} individuals</span></div></button>`}).join('')}</div>
+  <div class="tiles">${tile('t-blue','Groups',groups.length,`${gm} members`)}${tile('t-lilac','Individuals',indiv.length,'Borrow on their own')}${tile('t-green','Still to collect',rs(out),`From ${scope.filter(active).length} active loans`)}${tile('t-orange','Overdue',rs(arr),`${scope.filter(p=>L.get(p.id).missed>=3).length} borrowers 3+ days late`)}</div>
+  <div class="wrap2"><div>
+   <div class="tabs" role="tablist"><button class="tab" role="tab" data-kind="group" aria-selected="${S.kind==='group'}">Groups<span class="c">${groups.length}</span></button><button class="tab" role="tab" data-kind="ind" aria-selected="${S.kind==='ind'}">Individuals<span class="c">${indiv.length}</span></button>
+    ${S.kind==='group'?`<button class="ghost" id="newgroup" style="margin-left:auto">${IC.plus} New group</button>`:`<select class="sort" id="sort" aria-label="Sort"><option value="late"${S.sort==='late'?' selected':''}>Most days late</option><option value="bal"${S.sort==='bal'?' selected':''}>Highest balance</option><option value="name"${S.sort==='name'?' selected':''}>Name A to Z</option></select>`}</div>
+   ${S.kind==='group'?(shownG.length?shownG.map(g=>groupCard(g,match)).join(''):`<div class="card empty">${q?'No group or member matches that search.':'No groups yet. Use New group to add one.'}</div>`)
+    :(shownI.length?`<div class="card" style="padding:6px 12px">${pTable(shownI,true)}</div>`:`<div class="card empty">${q?'No individual matches that search.':'No individual borrowers yet.'}</div>`)}
+  </div>${rail(scope,L)}</div>`;
+  $('q').addEventListener('input',e=>{S.q=e.target.value;const c=e.target.selectionStart;PAGES.accounts();bindCommon();$('q').focus();$('q').setSelectionRange(c,c)});
+  const A=(sel,fn)=>$('main').querySelectorAll(sel).forEach(fn);
+  A('[data-col]',b=>b.addEventListener('click',()=>{S.col=b.dataset.col;render()}));
+  A('[data-kind]',b=>b.addEventListener('click',()=>{S.kind=b.dataset.kind;render()}));
+  $('sort')?.addEventListener('change',e=>{S.sort=e.target.value;render()});
+  $('newloan').addEventListener('click',()=>newLoan());$('newgroup')?.addEventListener('click',()=>editGroup());
+  A('[data-exp]',b=>b.addEventListener('click',()=>{const id=b.dataset.exp;S.open.has(id)?S.open.delete(id):S.open.add(id);render()}));
+  A('[data-addm]',b=>b.addEventListener('click',()=>newLoan(b.dataset.addm)));
+  A('[data-eg]',b=>b.addEventListener('click',()=>editGroup(b.dataset.eg)));
+  A('[data-go]',b=>b.addEventListener('click',()=>{const[k,id]=b.dataset.go.split(':');if(k==='g'){S.kind='group';S.open.add(id);S.q='';render();$('gc-'+id)?.scrollIntoView({block:'start'})}else person(id)}));
+};
+function groupCard(g,match){
+  const ms=membersOf(g),ld=leaderOf(g),Ls=ms.map(loan),act=ms.filter(active);
+  const daily=act.reduce((s,p)=>s+p.inst,0),bal=Ls.reduce((s,l)=>s+l.bal,0),arr=Ls.reduce((s,l)=>s+l.arrears,0);
+  const paidN=ms.filter((p,i)=>Ls[i].today).length,lateN=Ls.filter(l=>l.missed>=3).length,open=S.open.has(g.id)||!!S.q,todayAmt=Ls.reduce((s,l)=>s+(l.todayAmt||0),0);
+  return`<article class="card gc" id="gc-${g.id}"><div class="gh"><div>${avatar(ld?.name||g.name,gphoto(g),'lg')}</div>
+    <div><div class="nm">${esc(ld?.name||'No leader')}<span class="lead">Leader</span></div><div class="sub"><span>${IC.users}${esc(g.name)}, ${ms.length} members</span><span>${IC.user}Collector ${esc(colName(g.col))}</span>${ld?`<span>${IC.ph}${esc(ld.phone)}</span>`:''}</div></div>
+    <div class="bal"><b>${rs(bal)}</b><span>group balance</span></div></div>
+   <div class="gstrip"><div><span>Daily from leader</span><b>${rs(daily)}</b></div><div><span>Handed today</span><b>${rs(todayAmt)}</b> <span style="display:inline">${paidN}/${act.length}</span></div><div><span>Overdue</span><b style="color:${arr?'var(--late)':'inherit'}">${rs(arr)}</b></div><div><span>Late 3+ days</span><b style="color:${lateN?'var(--late)':'inherit'}">${lateN}</b></div></div>
+   <div class="gact"><button class="ghost expand" data-exp="${g.id}" aria-expanded="${open}">${open?'Hide':'Show'} members${IC.down}</button>
+    <button class="ink" data-ho="${g.id}">${IC.hand}Record handover</button>
+    <button class="ghost" data-stmt="${g.id}">${IC.doc}Statement to leader</button>
+    <button class="ghost" data-eg="${g.id}">${IC.edit}Edit group</button>
+    <button class="ghost grow" data-addm="${g.id}">${IC.plus}Add member</button></div>
+   ${open?`<div class="members">${pTable(ms.filter(p=>!S.q||match(p)||g.name.toLowerCase().includes(S.q.toLowerCase())),false)}</div>`:''}</article>`;
+}
+function pTable(list,ind){
+  return`<table class="stack"><thead><tr><th>${ind?'Borrower':'Member'}</th><th class="r">Loan</th><th class="r">Daily</th><th class="pg">Repaid</th><th class="r">Balance</th><th>Status</th></tr></thead><tbody>
+  ${list.map(p=>{const l=loan(p);return`<tr class="click" data-p="${p.id}" tabindex="0">
+   <td class="who-cell"><div class="who">${pav(p,'sm')}<div><b>${esc(p.name)}${p.lead?'<span class="lead">Leader</span>':''}</b><span>${esc(p.village)}${ind?`, ${esc(colName(p.col))}`:''} ${noLocTag(p)}</span></div></div></td>
+   <td class="r mini" data-l="Loan">${active(p)?rs(p.amt):'—'}</td><td class="r mini" data-l="Daily">${active(p)?rs(p.inst):'—'}</td>
+   <td class="pg"><div class="bar"><i style="width:${l.total?l.paid/l.total*100:0}%"></i></div></td>
+   <td class="r bal-cell">${active(p)?rs(l.bal):'—'}</td><td class="st">${status(l)}${l.today?' <span class="chip info">Paid today</span>':''}${p.promise?` <span class="chip info">Promised ${dm(p.promise)}</span>`:''}</td></tr>`}).join('')}</tbody></table>`;
+}
+function rail(scope,L){
+  const items=[];
+  D.groups.filter(g=>S.col==='all'||g.col===S.col).forEach(g=>{const late=membersOf(g).filter(p=>L.get(p.id).missed>=3);if(late.length)items.push({hot:1,score:late.length*10,go:'g:'+g.id,t:`${g.name}: ${late.length} member${late.length>1?'s':''} behind`,s:`${late.map(p=>p.name).join(', ')}. Ask the leader ${leaderOf(g)?.name||''}.`})});
+  scope.filter(p=>!p.group&&L.get(p.id).missed>=5).forEach(p=>items.push({hot:1,score:L.get(p.id).missed,go:'p:'+p.id,t:`${p.name} is ${days(L.get(p.id).missed)} late`,s:`${rs(L.get(p.id).arrears)} overdue, individual loan`}));
+  scope.filter(p=>active(p)&&L.get(p.id).bal===0).forEach(p=>items.push({hot:0,score:3,go:'p:'+p.id,t:`${p.name} has paid off`,s:'Close the loan or give a new one'}));
+  const nl=scope.filter(p=>!hasLoc(p));if(nl.length)items.push({hot:0,score:2,go:'p:'+nl[0].id,t:`${nl.length} borrower${nl.length>1?'s':''} without a house location`,s:`${nl.map(p=>p.name).join(', ')}. Route order skips them until it is set.`});
+  scope.filter(p=>p.promise).forEach(p=>items.push({hot:0,score:1,go:'p:'+p.id,t:`${p.name} promised to pay ${dm(p.promise)}`,s:p.note||'Check with the collector that day'}));
+  items.sort((a,b)=>b.score-a.score);
+  return`<aside class="card rail" aria-label="Needs attention"><h2>Needs attention</h2><p class="mute">${items.length?'Worst first. Tap to open.':'Nothing needs you right now.'}</p>${items.slice(0,7).map(x=>`<button class="att${x.hot?' hot':''}" data-go="${x.go}"><span class="ic">${x.hot?IC.alert:IC.cal}</span><div><b>${esc(x.t)}</b><span>${esc(x.s)}</span></div></button>`).join('')}</aside>`;
+}
+
+/* ---------- borrower drawer ---------- */
+function person(id){
+  const p=D.people.find(x=>x.id===id);if(!p)return;const l=loan(p),g=D.groups.find(x=>x.id===p.group);
+  const hist=D.pays.filter(x=>x.cid===id&&x.lid===p.lid).sort((a,b)=>b.ts-a.ts).slice(0,8);
+  const remindTo=g&&!p.lead?leaderOf(g)||p:p;
+  openDw(`<div class="who" style="margin-right:50px">${pav(p,'lg')}<div><h2>${esc(p.name)}</h2><span>${g?`${p.lead?'Leader of':'Member of'} ${esc(g.name)}`:'Individual borrower'}</span></div></div>
+   <div class="gact"><a class="ghost" href="tel:${esc(p.phone)}">${IC.ph}${esc(p.phone||'No phone')}</a><button class="ghost" id="edp">${IC.edit}Edit details</button></div>
+   <div class="lstat${hasLoc(p)?' set':''}" style="margin-top:12px"><span class="dot">${IC.pin}</span><div><b>${hasLoc(p)?'House location set':'No house location'}</b><span>${esc(p.village)}. ${hasLoc(p)?`${p.locSrc==='gps'?'Phone GPS':'From Google Maps'}${p.locAcc?` ±${p.locAcc} m`:''}`:p.locSrc==='later'?'Collector saves it on the first visit':'Not set'}</span></div>${hasLoc(p)?`<a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">Directions</a>`:''}</div>
+   ${active(p)?`<div class="figs"><div><span>Lent on ${dm(p.given)}</span><b>${rs(p.amt)}</b></div><div><span>Repaid</span><b>${rs(l.paid)}</b></div><div><span>Balance, ${days(l.left)}</span><b>${rs(l.bal)}</b></div><div class="${l.missed?'bad':''}"><span>Overdue</span><b>${rs(l.arrears)}</b></div></div>
+    <p style="margin:0;display:flex;flex-wrap:wrap;gap:6px">${status(l)}${record(l.onTime)}${g?`<span class="chip info">Pays through ${esc(leaderOf(g)?.name||'leader')}</span>`:`<span class="chip info">Collector ${esc(colName(p.col))}</span>`}</p>`
+    :`<div class="empty" style="padding:16px 0;text-align:start">No active loan right now.</div>`}
+   ${p.note||p.promise?`<p class="mute">${p.promise?`<b>Promised ${dm(p.promise)}.</b> `:''}${p.note?`“${esc(p.note)}”`:''}</p>`:''}
+   <div class="gact">${active(p)&&l.missed?`<a class="pri" href="${wa(remindTo,`Hello, ${p.name}'s installment for ${days(l.missed)} (${rs(l.arrears)}) is pending. Please pay at the earliest.`)}" target="_blank" rel="noopener">${IC.msg}Remind${remindTo!==p?' leader':''}</a><button class="ghost" data-prom2="${p.id}">${IC.cal}Set promise</button>`:''}
+    ${active(p)&&l.bal===0?`<button class="pri" id="close">Close loan</button>`:''}${!active(p)?`<button class="pri" id="renew">${IC.plus}Give new loan</button>`:''}</div>
+   ${active(p)?`<h3 style="font-size:19px;margin:18px 0 4px">Recent payments</h3><div class="hist">${hist.map(h=>`<div><span>${dm(h.date)}, ${tm(h.ts)} <span class="mute">${h.via==='leader'?'via leader':h.via==='cover'?'leader covered':h.via==='office'?'at office':''}</span></span><b>${rs(h.amt)}</b></div>`).join('')||'<p class="mute">No payments yet.</p>'}</div>`:''}
+   <h3 style="font-size:19px;margin:18px 0 4px">Loan history</h3>
+   ${p.past.length?p.past.slice().reverse().map(x=>`<div class="past"><b>${rs(x.amt)}</b> lent ${dm(x.given)}, closed ${dm(x.closed)}. Repaid ${rs(x.paid)}. ${record(x.onTime)}</div>`).join(''):'<p class="mute" style="margin:0">This is the first loan.</p>'}`);
+  $('edp').addEventListener('click',()=>editPerson(id));
+  $('pn').querySelector('[data-prom2]')?.addEventListener('click',()=>promise(id));
+  $('close')?.addEventListener('click',()=>confirmDw('Close this loan?',`${esc(p.name)} has repaid ${rs(l.paid)}. The loan moves to history.`,'Close loan',()=>{closeLoan(p);save();render();person(id);toast('Loan closed')}));
+  $('renew')?.addEventListener('click',()=>renew(id));
+}
+function closeLoan(p){const l=loan(p);p.past.push({lid:p.lid,amt:p.amt,inst:p.inst,days:p.days,given:p.given,closed:TODAY,paid:l.paid,onTime:l.onTime});p.lid=null;p.amt=0;p.inst=0;p.promise='';p.note=''}
+function loanFields(){return`<div class="g2"><label>Amount lent ₹<input id="am" inputmode="numeric"></label><label>Days<input id="dy" inputmode="numeric" value="${D.cfg.days}"></label></div>
+  <div class="g2"><label>Daily installment ₹<input id="in" inputmode="numeric"></label><label>Date lent<input id="gv" type="date" value="${TODAY}"></label></div>
+  <p class="mute" style="font-size:13px;margin:6px 0 0">Daily is worked out at ${D.cfg.rate}% over the days. Change it if this loan is different.</p>`}
+function bindLoanCalc(){const c=()=>{const a=+$('am').value,d=+$('dy').value||D.cfg.days;if(a)$('in').value=Math.round(a*(1+D.cfg.rate/100)/d/10)*10};$('am').addEventListener('input',c);$('dy').addEventListener('input',c)}
+const loanVals=()=>({amt:+$('am').value,days:+$('dy').value||D.cfg.days,inst:+$('in').value,given:$('gv').value||TODAY});
+function renew(id){const p=D.people.find(x=>x.id===id);
+  openDw(`<h2>New loan for ${esc(p.name)}</h2>${p.past.length?`<p class="mute">Last loan: ${record(p.past[p.past.length-1].onTime)}</p>`:''}${loanFields()}<div class="err" id="er"></div><div class="btns"><button id="bk">Back</button><button class="pri" id="sv" style="justify-content:center">Give loan</button></div>`);
+  bindLoanCalc();$('bk').addEventListener('click',()=>person(id));
+  $('sv').addEventListener('click',()=>{const v=loanVals();if(!v.amt||!v.inst){$('er').textContent='Amount and daily installment are required.';return}Object.assign(p,v,{lid:'L'+uid()});save();render();person(id);toast('New loan added')});
+}
+function promise(id){const p=D.people.find(x=>x.id===id);
+  openDw(`<h2>Promise to pay</h2><p class="mute">${esc(p.name)} said when they will pay.</p><label>Date<input id="pdt" type="date" value="${p.promise||addD(TODAY,1)}" min="${TODAY}"></label><label>Note<input id="pnt" value="${esc(p.note)}" placeholder="e.g. Salary comes on Friday"></label>
+   <div class="btns"><button id="pclr">Clear promise</button><button class="pri" id="psv" style="justify-content:center">Save promise</button></div>`);
+  $('pclr').addEventListener('click',()=>{p.promise='';p.note='';save();render();person(id)});
+  $('psv').addEventListener('click',()=>{p.promise=$('pdt').value;p.note=$('pnt').value.trim();save();render();person(id);toast('Promise saved')});
+}
+
+/* ---------- forms ---------- */
+function newLoan(gid){
+  let kind=gid?'group':'ind',photo='';const loc={lat:null,lng:null,acc:null,src:''};const keepIds=['n','ph','vi','am','dy','in'];
+  const form=()=>`<h2>New loan</h2><div class="seg" id="kind"><button data-k="ind" aria-pressed="${kind==='ind'}">Individual</button><button data-k="group" aria-pressed="${kind==='group'}">Group member</button></div>
+   ${photoPick('pph','Borrower photo')}<label>Name<input id="n" autocomplete="off"></label><div class="g2"><label>Phone<input id="ph" inputmode="tel"></label><label>Village<input id="vi"></label></div>${locField(loc)}
+   ${kind==='group'?(D.groups.length?`<label>Group<select id="gp">${D.groups.map(g=>`<option value="${g.id}"${g.id===gid?' selected':''}>${esc(g.name)} (leader ${esc(leaderOf(g)?.name||'none')})</option>`).join('')}</select></label>`:'<p class="err">No groups yet. Create a group first.</p>')
+     :`<label>Collector<select id="co">${D.cols.map(c=>`<option value="${c.id}"${c.id===S.col?' selected':''}>${esc(c.name)}, ${esc(c.route)}</option>`).join('')}</select></label>`}
+   ${loanFields()}<div class="err" id="er"></div><div class="btns"><button data-close>Cancel</button><button class="pri" id="sv" style="justify-content:center">Add loan</button></div>`;
+  const bind=()=>{bindLoc(loc);bindLoanCalc();bindPhoto('pph',()=>$('n').value,()=>photo,u=>photo=u);
+    $('kind').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;kind=b.dataset.k;const keep=keepIds.map(i=>$(i).value);$('pn').innerHTML=`<button class="x" data-close aria-label="Close">${IC.x}</button>`+form();keepIds.forEach((i,j)=>$(i).value=keep[j]);bind()});
+    $('sv').addEventListener('click',()=>{const v=loanVals();
+      if(!$('n').value.trim()||!v.amt||!v.inst){$('er').textContent='Name, amount and daily installment are required.';return}
+      if(!locOk(loc)){$('er').textContent='Set the house location, or tick that the collector will save it.';return}
+      const g=kind==='group'?D.groups.find(x=>x.id===$('gp')?.value):null;if(kind==='group'&&!g){$('er').textContent='Choose a group.';return}
+      D.people.push({id:'p'+uid(),name:$('n').value.trim(),phone:$('ph').value.trim(),village:$('vi').value.trim()||'Not given',col:g?g.col:$('co').value,group:g?g.id:null,lead:false,photo,lid:'L'+uid(),...v,promise:'',note:'',past:[],...locOut(loc)});
+      save();closeDw();if(g){S.kind='group';S.open.add(g.id)}else S.kind='ind';render();toast('Loan added')})};
+  openDw(form());bind();
+}
+function editPerson(id){
+  const p=D.people.find(x=>x.id===id),loc=locFrom(p);let photo=p.photo;
+  openDw(`<h2>Edit ${esc(p.name)}</h2>${photoPick('eph','Change photo')}<label>Name<input id="n" value="${esc(p.name)}"></label><div class="g2"><label>Phone<input id="ph" inputmode="tel" value="${esc(p.phone)}"></label><label>Village<input id="vi" value="${esc(p.village)}"></label></div>
+   ${locField(loc)}
+   ${p.lead?`<p class="mute">Leader of ${esc(D.groups.find(g=>g.id===p.group)?.name)}. To move them, first pick a new leader in Edit group.</p>`:`<label>Belongs to<select id="bt"><option value="">Individual borrower</option>${D.groups.map(g=>`<option value="${g.id}"${g.id===p.group?' selected':''}>Member of ${esc(g.name)}</option>`).join('')}</select></label>
+   <label id="cwrap">Collector<select id="co">${D.cols.map(c=>`<option value="${c.id}"${c.id===p.col?' selected':''}>${esc(c.name)}, ${esc(c.route)}</option>`).join('')}</select></label>`}
+   <div class="err" id="er"></div><div class="btns"><button id="bk">Back</button><button class="pri" id="sv" style="justify-content:center">Save changes</button></div>`);
+  bindLoc(loc);bindPhoto('eph',()=>$('n').value,()=>photo,u=>photo=u);
+  const tog=()=>{if($('bt'))$('cwrap').classList.toggle('hide',!!$('bt').value)};tog();$('bt')?.addEventListener('change',tog);
+  $('bk').addEventListener('click',()=>person(id));
+  $('sv').addEventListener('click',()=>{if(!$('n').value.trim()){$('er').textContent='Name is required.';return}if(!locOk(loc)){$('er').textContent='Set the house location, or tick that the collector will save it.';return}
+    Object.assign(p,{name:$('n').value.trim(),phone:$('ph').value.trim(),village:$('vi').value.trim()||'Not given',photo,...locOut(loc)});
+    if(!p.lead){const gid=$('bt').value||null;p.group=gid;p.col=gid?D.groups.find(g=>g.id===gid).col:$('co').value}
+    save();render();person(id);toast('Saved')});
+}
+function editGroup(gid){
+  const g=gid?D.groups.find(x=>x.id===gid):null,ms=g?membersOf(g):[];
+  if(g){let photo=leaderOf(g)?.photo||'';
+    openDw(`<h2>Edit group</h2><label>Group name<input id="gn" value="${esc(g.name)}"></label>
+     <label>Leader<select id="gl">${ms.map(p=>`<option value="${p.id}"${p.id===g.leader?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
+     <p class="mute" style="font-size:13px;margin:4px 0 0">If the leader leaves, pick a member as the new leader. The old leader stays as a member.</p>
+     ${photoPick('gph','Leader photo')}
+     <label>Collector<select id="gc">${D.cols.map(c=>`<option value="${c.id}"${c.id===g.col?' selected':''}>${esc(c.name)}, ${esc(c.route)}</option>`).join('')}</select></label>
+     <p class="mute" style="font-size:13px;margin:4px 0 0">Changing the collector moves all ${ms.length} members.</p>
+     <div class="err" id="er"></div><div class="btns"><button data-close>Cancel</button><button class="pri" id="gs" style="justify-content:center">Save group</button></div>`);
+    const curL=()=>D.people.find(p=>p.id===$('gl').value);
+    bindPhoto('gph',()=>curL()?.name,()=>photo,u=>photo=u);
+    $('gl').addEventListener('change',()=>{photo=curL()?.photo||'';$('gph-pv').innerHTML=avatar(curL().name,photo,'lg')});
+    $('gs').addEventListener('click',()=>{if(!$('gn').value.trim()){$('er').textContent='Group name is required.';return}
+      ms.forEach(p=>p.lead=false);const nl=curL();nl.lead=true;nl.photo=photo;g.leader=nl.id;g.name=$('gn').value.trim();g.col=$('gc').value;ms.forEach(p=>p.col=g.col);
+      save();closeDw();render();toast('Group saved')});
+    return;
+  }
+  let photo='';const loc={lat:null,lng:null,acc:null,src:''};
+  openDw(`<h2>New group</h2><p class="mute" style="margin:6px 0 0">The leader collects from the members and hands the total to the collector.</p>
+   <label>Group name<input id="gn" placeholder="e.g. Ramalayam street group"></label>${photoPick('gph','Leader photo')}
+   <label>Leader name<input id="ln"></label><div class="g2"><label>Leader phone<input id="lp" inputmode="tel"></label><label>Village<input id="lv"></label></div>
+   ${locField(loc,'Leader house location')}
+   <label>Collector<select id="gc">${D.cols.map(c=>`<option value="${c.id}"${c.id===S.col?' selected':''}>${esc(c.name)}, ${esc(c.route)}</option>`).join('')}</select></label>
+   <div class="g2"><label>Leader's own loan ₹<input id="la" inputmode="numeric" placeholder="0 if none"></label><label>Daily installment ₹<input id="li" inputmode="numeric"></label></div>
+   <div class="err" id="er"></div><div class="btns"><button data-close>Cancel</button><button class="pri" id="gs" style="justify-content:center">Create group</button></div>`);
+  bindLoc(loc);bindPhoto('gph',()=>$('ln').value,()=>photo,u=>photo=u);
+  $('la').addEventListener('input',()=>$('li').value=dailyFor(+$('la').value));
+  $('gs').addEventListener('click',()=>{
+    if(!$('gn').value.trim()||!$('ln').value.trim()){$('er').textContent='Group name and leader name are required.';return}
+    if(!locOk(loc)){$('er').textContent='Set the leader house location, or tick that the collector will save it.';return}
+    const ngid='g'+uid(),pid='p'+uid(),a=+$('la').value||0;
+    D.groups.push({id:ngid,name:$('gn').value.trim(),col:$('gc').value,leader:pid});
+    D.people.push({id:pid,name:$('ln').value.trim(),phone:$('lp').value.trim(),village:$('lv').value.trim()||'Not given',col:$('gc').value,group:ngid,lead:true,photo,lid:a?'L'+uid():null,amt:a,days:D.cfg.days,inst:+$('li').value||0,given:TODAY,promise:'',note:'',past:[],...locOut(loc)});
+    save();closeDw();S.kind='group';S.open.add(ngid);render();toast('Group created')});
+}
+
+/* ---------- leader handover and statement ---------- */
+function handover(gid){
+  const g=D.groups.find(x=>x.id===gid),ld=leaderOf(g),ms=membersOf(g).filter(active).filter(p=>loan(p).bal>0);
+  const rows=ms.map(p=>{const l=loan(p);return{p,l,done:l.today}});
+  const opt=p=>`<option value="paid">Paid</option>${D.cfg.leaderCovers?'<option value="cover">Leader covered</option>':''}<option value="none">Not paid</option>`;
+  openDw(`<h2>Handover from ${esc(ld?.name||'leader')}</h2><p class="mute" style="margin:6px 0 0">${esc(g.name)}, ${dm(TODAY)}. Mark what each member gave. Members already paid today are left out.</p>
+   <table class="tbl ho" style="margin-top:12px"><thead><tr><th>Member</th><th>Amount</th><th>How</th></tr></thead><tbody>
+   ${rows.filter(r=>!r.done).map(r=>`<tr data-m="${r.p.id}"><td><b>${esc(r.p.name)}</b><br><span class="mute" style="font-size:13px">Daily ${rs(r.p.inst)}${r.l.missed?`, ${days(r.l.missed)} late`:''}</span></td><td><input class="num" inputmode="numeric" value="${r.p.inst}" aria-label="Amount from ${esc(r.p.name)}"></td><td><select aria-label="How ${esc(r.p.name)} paid">${opt(r.p)}</select></td></tr>`).join('')||'<tr><td colspan="3" class="mute">Everyone in this group has paid today.</td></tr>'}</tbody></table>
+   ${rows.some(r=>r.done)?`<p class="mute" style="font-size:13px">Already paid today: ${rows.filter(r=>r.done).map(r=>esc(r.p.name)).join(', ')}</p>`:''}
+   <div class="tot"><span>Leader hands over</span><b id="hot">₹0</b></div><p class="mute" id="hcv" style="font-size:13px;margin:6px 0 0"></p>
+   <div class="btns"><button data-close>Cancel</button><button class="pri" id="hsv" style="justify-content:center"${rows.every(r=>r.done)?' disabled':''}>Save handover</button></div>`);
+  const trs=[...$('pn').querySelectorAll('tr[data-m]')];
+  const calc=()=>{let t=0,cv=0;trs.forEach(tr=>{const inp=tr.querySelector('input'),sel=tr.querySelector('select');inp.disabled=sel.value==='none';if(sel.value!=='none'){t+=+inp.value||0;if(sel.value==='cover')cv+=+inp.value||0}});$('hot').textContent=rs(t);$('hcv').textContent=cv?`${rs(cv)} of this is the leader paying for members who did not pay.`:''};
+  trs.forEach(tr=>{tr.querySelector('input').addEventListener('input',calc);tr.querySelector('select').addEventListener('change',calc)});calc();
+  $('hsv').addEventListener('click',()=>{let n=0,t=0;const now=Date.now();
+    trs.forEach(tr=>{const p=D.people.find(x=>x.id===tr.dataset.m),a=+tr.querySelector('input').value||0,how=tr.querySelector('select').value;if(how!=='none'&&a>0){D.pays.push({id:uid(),cid:p.id,lid:p.lid,amt:a,date:TODAY,ts:now,via:how==='cover'?'cover':'leader',by:g.col});n++;t+=a}});
+    save();closeDw();render();toast(n?`${rs(t)} recorded for ${n} member${n>1?'s':''}`:'Nothing recorded')});
+}
+function statement(gid){
+  const g=D.groups.find(x=>x.id===gid),ld=leaderOf(g),ms=membersOf(g).filter(active);
+  const lines=ms.map(p=>{const l=loan(p);return`${p.name}: daily ${rs(p.inst)}, balance ${rs(l.bal)}${l.missed?`, ${days(l.missed)} pending (${rs(l.arrears)})`:''}`});
+  const tot=ms.reduce((s,p)=>s+loan(p).arrears,0);
+  const text=`${g.name}, statement on ${dm(TODAY)}\n\n${lines.join('\n')}\n\nGroup daily total: ${rs(ms.reduce((s,p)=>s+p.inst,0))}\nPending from earlier: ${rs(tot)}`;
+  openDw(`<h2>Statement to leader</h2><p class="mute">Sends each member's balance to ${esc(ld?.name||'the leader')} on WhatsApp.</p>
+   <pre style="white-space:pre-wrap;background:var(--soft);border-radius:14px;padding:12px;font:inherit;font-size:14px;margin:12px 0 0">${esc(text)}</pre>
+   <div class="btns"><button id="cpy">Copy text</button>${ld?.phone?`<a class="pri" style="justify-content:center;text-decoration:none;border-radius:12px;min-height:44px" href="${wa(ld,text)}" target="_blank" rel="noopener">${IC.msg}Send on WhatsApp</a>`:''}</div>`);
+  $('cpy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(text);toast('Copied')}catch(e){toast('The browser blocked copying')}});
+}
+
+/* ================= TODAY ================= */
+PAGES.today=function(){
+  const tp=D.pays.filter(x=>x.date===TODAY),got=tp.reduce((s,x)=>s+x.amt,0);
+  const due=D.people.filter(dueToday),dueAmt=due.reduce((s,p)=>s+p.inst,0);
+  const ind=due.filter(p=>!p.group),indPaid=ind.filter(p=>loan(p).today);
+  const gs=D.groups.map(g=>{const ms=membersOf(g).filter(dueToday),paid=ms.filter(p=>loan(p).today);return{g,ms,paid,amt:paid.reduce((s,p)=>s+loan(p).todayAmt,0),daily:ms.reduce((s,p)=>s+p.inst,0)}});
+  const gDone=gs.filter(x=>x.ms.length&&x.paid.length===x.ms.length).length;
+  $('main').innerHTML=ph(`Today, ${dm(TODAY)}`,'What came in, from whom, and who is still left.',`<button class="pri" id="rec">${IC.plus}Record payment</button>`)+`
+  <div class="tiles">${tile('t-green','Collected today',rs(got),`${tp.length} payments`)}${tile('t-blue','Due today',rs(dueAmt),`${rs(Math.max(0,dueAmt-got))} still to come`)}${tile('t-lilac','Group leaders',`${gDone}/${gs.length}`,'handed in full')}${tile('t-orange','Individuals',`${indPaid.length}/${ind.length}`,'have paid')}</div>
+  <div class="cols" style="margin-bottom:18px">${D.cols.map(c=>{const mine=tp.filter(x=>x.by===c.id),a=mine.reduce((s,x)=>s+x.amt,0),cd=due.filter(p=>p.col===c.id).reduce((s,p)=>s+p.inst,0),last=mine.sort((x,y)=>y.ts-x.ts)[0],lp=last&&D.people.find(p=>p.id===last.cid);
+    return`<div class="col" style="display:block"><div style="display:flex;gap:12px;align-items:center">${avatar(c.name,'')}<div style="flex:1"><b>${esc(c.name)}</b><span>${esc(c.route)}</span></div><b style="font-size:20px">${rs(a)}</b></div>
+     <div class="hbar" style="margin-top:12px"><i style="width:${cd?Math.min(100,a/cd*100):0}%"></i></div><span style="margin-top:6px">${cd?Math.round(a/cd*100):0}% of ${rs(cd)}. ${lp?`Last at ${tm(last.ts)}, ${esc(lp.name)}`:'Not started'}</span></div>`}).join('')}</div>
+  <div class="grid2c">
+   <section class="card sec"><h2>Group leaders</h2><p class="mute">One handover each. Tap Record when the leader pays.</p>
+    ${gs.map(x=>{const ld=leaderOf(x.g),full=x.ms.length&&x.paid.length===x.ms.length;return`<div class="row">${avatar(ld?.name||'?',gphoto(x.g),'sm')}<div class="grow"><b>${esc(ld?.name||'No leader')}</b><span class="s">${esc(x.g.name)}, ${x.paid.length}/${x.ms.length} paid</span></div><span class="amt">${rs(x.amt)}<span class="s" style="text-align:end">of ${rs(x.daily)}</span></span>${full?'<span class="chip ok">Done</span>':`<button class="sm ink" data-ho="${x.g.id}">${IC.hand}Record</button>`}</div>`}).join('')}</section>
+   <section class="card sec"><h2>Individuals still to pay</h2><p class="mute">${ind.length-indPaid.length} left today.</p>
+    ${ind.filter(p=>!loan(p).today).sort((a,b)=>loan(b).missed-loan(a).missed).map(p=>{const l=loan(p);return`<div class="row" data-p="${p.id}" tabindex="0" style="cursor:pointer">${pav(p,'sm')}<div class="grow"><b>${esc(p.name)}</b><span class="s">${esc(p.village)}, ${esc(colName(p.col))}</span></div>${l.missed?`<span class="chip ${l.missed>=3?'late':'warn'}">${days(l.missed)}</span>`:''}<span class="amt">${rs(p.inst)}</span></div>`}).join('')||'<p class="mute">Everyone has paid today.</p>'}</section>
+  </div>
+  <section class="card sec feed" style="margin-top:16px"><h2>Today's payments</h2><p class="mute">Newest first.</p>
+   ${tp.sort((a,b)=>b.ts-a.ts).slice(0,12).map(x=>{const p=D.people.find(y=>y.id===x.cid);return p?`<div class="row" data-p="${p.id}" tabindex="0" style="cursor:pointer"><span class="t">${tm(x.ts)}</span>${pav(p,'sm')}<div class="grow"><b>${esc(p.name)}</b><span class="s">${x.via==='leader'?'Through leader':x.via==='cover'?'Leader covered':x.via==='office'?'Paid at office':'Direct to collector'}, ${esc(colName(x.by))}</span></div><span class="amt">${rs(x.amt)}</span></div>`:''}).join('')||'<p class="mute">No payments yet today.</p>'}</section>`;
+  $('rec').addEventListener('click',recordPayment);
+};
+function recordPayment(){
+  const list=D.people.filter(p=>active(p)&&loan(p).bal>0).sort((a,b)=>a.name.localeCompare(b.name));
+  openDw(`<h2>Record payment</h2><p class="mute" style="margin:6px 0 0">For a borrower who paid you directly, at the office or at home.</p>
+   <label>Borrower<select id="rb">${list.map(p=>`<option value="${p.id}">${esc(p.name)}, ${esc(p.village)}${p.group?' (group)':''}</option>`).join('')}</select></label>
+   <div class="g2"><label>Amount ₹<input id="ra" inputmode="numeric"></label><label>Date<input id="rd" type="date" value="${TODAY}" max="${TODAY}"></label></div><p class="mute" id="rinfo" style="font-size:13px;margin:6px 0 0"></p>
+   <div class="err" id="er"></div><div class="btns"><button data-close>Cancel</button><button class="pri" id="rsv" style="justify-content:center">Save payment</button></div>`);
+  const info=()=>{const p=D.people.find(x=>x.id===$('rb').value),l=loan(p);$('ra').value=p.inst;$('rinfo').textContent=`Daily ${rs(p.inst)}. Balance ${rs(l.bal)}${l.arrears?`, overdue ${rs(l.arrears)}`:''}.`};info();$('rb').addEventListener('change',info);
+  $('rsv').addEventListener('click',()=>{const p=D.people.find(x=>x.id===$('rb').value),a=+$('ra').value;if(!(a>0)){$('er').textContent='Enter the amount received.';return}
+    const d=$('rd').value||TODAY;D.pays.push({id:uid(),cid:p.id,lid:p.lid,amt:a,date:d,ts:d===TODAY?Date.now():pd(d).getTime()+12*36e5,via:'office',by:'office'});save();closeDw();render();toast(`${rs(a)} recorded for ${p.name}`)});
+}
+
+/* ================= OVERDUE ================= */
+const O={kind:'all'};
+PAGES.overdue=function(){
+  const late=D.people.map(p=>({p,l:loan(p)})).filter(x=>x.l.missed>0).filter(x=>O.kind==='all'||(O.kind==='group'?!!x.p.group:!x.p.group)).sort((a,b)=>b.l.missed-a.l.missed);
+  const B=[['7+ days late',x=>x.l.missed>=7,'t-orange'],['3 to 6 days late',x=>x.l.missed>=3&&x.l.missed<7,'t-orange'],['1 to 2 days late',x=>x.l.missed<3,'t-blue']];
+  const all=D.people.map(p=>({p,l:loan(p)})).filter(x=>x.l.missed>0);
+  $('main').innerHTML=ph('Overdue','Who is behind, how long, and who to remind.')+`
+  <div class="tiles">${B.map(([t,f,bg])=>tile(bg,t,all.filter(f).length,rs(all.filter(f).reduce((s,x)=>s+x.l.arrears,0)))).join('')}${tile('t-green','Promised to pay',D.people.filter(p=>p.promise).length,'with a date')}</div>
+  <div class="tabs" role="tablist">${[['all','All'],['group','Group members'],['ind','Individuals']].map(([k,t])=>`<button class="tab" role="tab" data-ok="${k}" aria-selected="${O.kind===k}">${t}</button>`).join('')}</div>
+  ${late.length?B.map(([t,f])=>{const xs=late.filter(f);return xs.length?`<section class="card sec" style="margin-bottom:14px"><h2>${t}</h2><p class="mute">${xs.length} borrowers, ${rs(xs.reduce((s,x)=>s+x.l.arrears,0))}</p>
+   ${xs.map(({p,l})=>{const g=D.groups.find(x=>x.id===p.group),to=g&&!p.lead?leaderOf(g)||p:p;return`<div class="row" data-p="${p.id}" tabindex="0" style="cursor:pointer;flex-wrap:wrap">${pav(p,'sm')}<div class="grow" style="min-width:160px"><b>${esc(p.name)}</b><span class="s">${g?`${esc(g.name)}, leader ${esc(leaderOf(g)?.name||'')}`:`Individual, ${esc(colName(p.col))}`}${p.promise?`. Promised ${dm(p.promise)}`:''}</span></div>
+     <span class="amt">${rs(l.arrears)}<span class="s" style="text-align:end">${days(l.missed)}</span></span>
+     <div class="acts"><a class="sm ghost" href="${wa(to,`Hello, ${p.name}'s installment for ${days(l.missed)} (${rs(l.arrears)}) is pending. Please pay at the earliest.`)}" target="_blank" rel="noopener">${IC.msg}Remind ${to!==p?'leader':''}</a><a class="sm ghost" href="tel:${esc(to.phone)}" aria-label="Call ${esc(to.name)}">${IC.ph}</a><button class="sm ghost" data-prom="${p.id}">${IC.cal}Promise</button></div></div>`}).join('')}</section>`:''}).join(''):'<div class="card empty">No one is overdue here.</div>'}`;
+  $('main').querySelectorAll('[data-ok]').forEach(b=>b.addEventListener('click',()=>{O.kind=b.dataset.ok;render()}));
+};
+
+/* ================= CASH ================= */
+PAGES.cash=function(){
+  const exp=(d,c)=>D.pays.filter(x=>x.date===d&&x.by===c).reduce((s,x)=>s+x.amt,0);
+  D.cash[TODAY]=D.cash[TODAY]||{};
+  const week=[...Array(7)].map((_,i)=>addD(TODAY,-i));
+  let gap=0;week.slice(1).forEach(d=>D.cols.forEach(c=>{const h=D.cash[d]?.[c.id];if(h!=null)gap+=exp(d,c.id)-h}));
+  const office=D.pays.filter(x=>x.date===TODAY&&x.by==='office').reduce((s,x)=>s+x.amt,0);
+  $('main').innerHTML=ph('Cash','Evening handover. What the app says each collector should hand over, against what they handed.')+`
+  <div class="tiles">${tile('t-green','Expected today',rs(D.cols.reduce((s,c)=>s+exp(TODAY,c.id),0)),'from collectors')}${tile('t-blue','Handed today',rs(D.cols.reduce((s,c)=>s+(D.cash[TODAY][c.id]||0),0)),`${D.cols.filter(c=>D.cash[TODAY][c.id]!=null).length}/${D.cols.length} collectors done`)}${tile('t-lilac','Paid at office',rs(office),'today, already with you')}${tile('t-orange','Short this week',rs(Math.max(0,gap)),'last 6 days')}</div>
+  <div class="grid2c">${D.cols.map(c=>{const e=exp(TODAY,c.id),h=D.cash[TODAY][c.id],d=h==null?null:e-h;
+   return`<section class="card sec"><div style="display:flex;gap:12px;align-items:center">${avatar(c.name,'')}<div style="flex:1"><b style="font-size:18px">${esc(c.name)}</b><span class="mute" style="display:block;font-size:13px">${esc(c.route)}</span></div><div style="text-align:end"><b style="font-size:22px">${rs(e)}</b><span class="mute" style="display:block;font-size:13px">should hand over</span></div></div>
+    <div class="tool" style="margin-top:14px"><input inputmode="numeric" data-h="${c.id}" value="${h??''}" placeholder="Cash handed ₹" aria-label="Cash handed by ${esc(c.name)}"><button class="ink" data-hs="${c.id}">Save</button></div>
+    <p style="margin:10px 0 0">${d==null?'<span class="chip warn">Not handed yet</span>':d===0?'<span class="chip ok">Matches</span>':`<span class="chip late">${rs(Math.abs(d))} ${d>0?'short':'extra'}</span>`}</p></section>`}).join('')}</div>
+  <section class="card sec" style="margin-top:16px"><h2>Last 7 days</h2><p class="mute">Expected against handed, per collector.</p>
+   <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Date</th>${D.cols.map(c=>`<th class="r">${esc(c.name)}</th>`).join('')}</tr></thead><tbody>
+   ${week.map(d=>`<tr><td>${d===TODAY?'Today':dm(d)}</td>${D.cols.map(c=>{const e=exp(d,c.id),h=D.cash[d]?.[c.id],df=h==null?null:e-h;return`<td class="r">${rs(e)}<br><span style="font-size:12px" class="${df?'':'mute'}">${h==null?'not entered':df===0?'matched':`<b style="color:var(--late)">${rs(Math.abs(df))} ${df>0?'short':'extra'}</b>`}</span></td>`}).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+  $('main').querySelectorAll('[data-hs]').forEach(b=>b.addEventListener('click',()=>{const v=$('main').querySelector(`[data-h="${b.dataset.hs}"]`).value;D.cash[TODAY][b.dataset.hs]=v===''?null:+v;save();render();toast('Saved')}));
+};
+
+/* ================= COLLECTORS AND ROUTES ================= */
+const C={view:null};
+function stopsFor(c){
+  const st=[];D.groups.filter(g=>g.col===c.id).forEach(g=>{const ld=leaderOf(g);if(ld&&hasLoc(ld))st.push({g,p:ld,pt:[ld.lat,ld.lng]})});
+  D.people.filter(p=>p.col===c.id&&!p.group&&active(p)&&hasLoc(p)).forEach(p=>st.push({p,pt:[p.lat,p.lng]}));
+  const out=[];let cur=c.start;const left=st.slice();while(left.length){let bi=0;left.forEach((s,i)=>{if(km(cur,s.pt)<km(cur,left[bi].pt))bi=i});const s=left.splice(bi,1)[0];s.d=km(cur,s.pt);out.push(s);cur=s.pt}
+  return out;
+}
+PAGES.collectors=function(){
+  if(!C.view||!D.cols.find(c=>c.id===C.view))C.view=D.cols[0]?.id;
+  const c=D.cols.find(x=>x.id===C.view),stops=c?stopsFor(c):[],skipped=c?D.people.filter(p=>p.col===c.id&&!hasLoc(p)&&(!p.group||p.lead)):[];
+  const legs=[];if(stops.length){const pts=[c.start,...stops.map(s=>s.pt)];for(let i=0;i<pts.length-1;i+=4){const seg=pts.slice(i,i+5);legs.push(`https://www.google.com/maps/dir/?api=1&origin=${seg[0]}&destination=${seg[seg.length-1]}${seg.length>2?'&waypoints='+encodeURIComponent(seg.slice(1,-1).map(x=>x.join(',')).join('|')):''}&travelmode=driving`)}}
+  $('main').innerHTML=ph('Collectors and routes','Who collects where, their PIN, and the order of stops.',`<button class="pri" id="addc">${IC.plus}New collector</button>`)+`
+  <div class="cols">${D.cols.map(x=>{const ps=D.people.filter(p=>p.col===x.id&&active(p));return`<button class="col" data-cv="${x.id}" aria-pressed="${x.id===C.view}">${avatar(x.name,'')}<div><b>${esc(x.name)}</b><span>${esc(x.route)}</span><span>${ps.length} active loans, ${D.groups.filter(g=>g.col===x.id).length} groups</span></div></button>`}).join('')}</div>
+  ${c?`<div class="grid2c"><section class="card sec"><h2>${esc(c.name)}</h2><p class="mute">${esc(c.route)}</p>
+    <div class="switch"><div><b>PIN</b><span>Used to log in to the collector app</span></div><span style="display:flex;gap:8px;align-items:center"><b>••••</b><button class="sm ghost" id="pin">Change PIN</button></span></div>
+    <div class="switch"><div><b>Route name</b><span>Shown on the collector's screen</span></div><button class="sm ghost" id="rn">${IC.edit}Rename</button></div>
+    <div class="switch" style="border:0"><div><b>Hand over all borrowers</b><span>If ${esc(c.name)} leaves, move every group and individual to another collector</span></div><button class="sm ghost" id="mv"${D.cols.length<2?' disabled':''}>Move</button></div></section>
+   <section class="card sec"><h2>Stop order</h2><p class="mute">Nearest next, starting from Bhimavaram. A group is one stop at the leader's house.</p>
+    ${stops.map((s,i)=>`<div class="stop${s.g?' g':''}" data-p="${s.p.id}" tabindex="0" style="cursor:pointer"><span class="k">${i+1}</span><div><b>${esc(s.g?`${s.p.name}'s group`:s.p.name)}</b><span class="mute" style="display:block;font-size:13px">${esc(s.p.village)}${s.g?`, ${membersOf(s.g).length} members`:''}</span></div><span class="mute" style="font-size:13px">${s.d.toFixed(1)} km</span></div>`).join('')||'<p class="mute">No stops with a house location yet.</p>'}
+    ${skipped.length?`<p class="mute" style="font-size:13px;margin-top:10px">${IC.pin.replace('class="i"','class="i" style="width:14px;height:14px;vertical-align:-2px"')} Left out, no location: ${skipped.map(p=>esc(p.name)).join(', ')}</p>`:''}
+    ${legs.length?`<div class="legs">${legs.map((u,i)=>`<a class="sm ink" href="${u}" target="_blank" rel="noopener">${IC.route}Open ${legs.length>1?`part ${i+1}`:'route'} in Maps</a>`).join('')}</div><p class="mute" style="font-size:12px;margin:6px 0 0">Google Maps takes a few stops per link on phones, so long routes open in parts.</p>`:''}</section></div>`:'<div class="card empty">No collectors yet.</div>'}`;
+  const A=(s,f)=>$('main').querySelectorAll(s).forEach(f);
+  A('[data-cv]',b=>b.addEventListener('click',()=>{C.view=b.dataset.cv;render()}));
+  $('addc').addEventListener('click',()=>{openDw(`<h2>New collector</h2><label>Name<input id="cn"></label><label>Route name<input id="cr" placeholder="e.g. Bhimavaram to Akividu"></label><label>4-digit PIN<input id="cp" inputmode="numeric" maxlength="4"></label><div class="err" id="er"></div><div class="btns"><button data-close>Cancel</button><button class="pri" id="cs" style="justify-content:center">Add collector</button></div>`);
+    $('cs').addEventListener('click',()=>{if(!$('cn').value.trim()||!/^\d{4}$/.test($('cp').value)){$('er').textContent='Enter a name and a 4-digit PIN.';return}const id='u'+uid();D.cols.push({id,name:$('cn').value.trim(),route:$('cr').value.trim()||'No route name',pin:$('cp').value,start:[16.5449,81.5212]});C.view=id;save();closeDw();render();toast('Collector added')})});
+  if(!c)return;
+  $('pin').addEventListener('click',()=>{openDw(`<h2>New PIN for ${esc(c.name)}</h2><label>4-digit PIN<input id="np" inputmode="numeric" maxlength="4"></label><p class="mute" style="font-size:13px">Tell ${esc(c.name)} the new PIN in person.</p><div class="err" id="er"></div><div class="btns"><button data-close>Cancel</button><button class="pri" id="ps" style="justify-content:center">Save PIN</button></div>`);
+    $('ps').addEventListener('click',()=>{if(!/^\d{4}$/.test($('np').value)){$('er').textContent='The PIN must be 4 digits.';return}c.pin=$('np').value;save();closeDw();toast('PIN changed')})});
+  $('rn').addEventListener('click',()=>{openDw(`<h2>Rename route</h2><label>Route name<input id="rnv" value="${esc(c.route)}"></label><div class="btns"><button data-close>Cancel</button><button class="pri" id="rs2" style="justify-content:center">Save</button></div>`);$('rs2').addEventListener('click',()=>{c.route=$('rnv').value.trim()||c.route;save();closeDw();render()})});
+  $('mv').addEventListener('click',()=>{const others=D.cols.filter(x=>x.id!==c.id);openDw(`<h2>Move ${esc(c.name)}'s borrowers</h2><p class="mute">All ${D.groups.filter(g=>g.col===c.id).length} groups and ${D.people.filter(p=>p.col===c.id&&!p.group).length} individuals move. Past payments stay as they are.</p><label>Move to<select id="mvt">${others.map(x=>`<option value="${x.id}">${esc(x.name)}, ${esc(x.route)}</option>`).join('')}</select></label><div class="btns"><button data-close>Cancel</button><button class="pri" id="mvs" style="justify-content:center">Move all</button></div>`);
+    $('mvs').addEventListener('click',()=>{const t=$('mvt').value;D.groups.forEach(g=>{if(g.col===c.id)g.col=t});D.people.forEach(p=>{if(p.col===c.id)p.col=t});save();closeDw();C.view=t;render();toast(`Moved to ${colName(t)}`)})});
+};
+
+/* ================= REPORTS ================= */
+const RP={m:0};
+PAGES.reports=function(){
+  const now=pd(TODAY),y=now.getFullYear(),m=now.getMonth()-RP.m,first=new Date(y,m,1),last=new Date(y,m+1,0),from=ds(first),to=RP.m?ds(last):TODAY;
+  const inR=d=>d>=from&&d<=to,ps=D.pays.filter(x=>inR(x.date)),got=ps.reduce((s,x)=>s+x.amt,0);
+  const nDays=diffD(from,to)+1,daysArr=[...Array(nDays)].map((_,i)=>addD(from,i)),perDay=daysArr.map(d=>ps.filter(x=>x.date===d).reduce((s,x)=>s+x.amt,0)),mx=Math.max(1,...perDay);
+  const allLoans=D.people.flatMap(p=>[...(active(p)?[{p,given:p.given,amt:p.amt}]:[]),...p.past.map(x=>({p,given:x.given,amt:x.amt,closed:x.closed}))]);
+  const lent=allLoans.filter(x=>inR(x.given)),closed=D.people.flatMap(p=>p.past).filter(x=>inR(x.closed));
+  const dueIn=(fn)=>D.people.filter(active).filter(fn).reduce((s,p)=>{const a=p.given>from?p.given:from,b=to;return s+Math.max(0,diffD(a,b)+1)*p.inst},0);
+  const rate=(gotX,dueX)=>dueX?Math.min(100,Math.round(gotX/dueX*100)):0;
+  const byCol=D.cols.map(c=>{const g=ps.filter(x=>x.by===c.id).reduce((s,x)=>s+x.amt,0),dd=dueIn(p=>p.col===c.id);return{c,g,dd,r:rate(g,dd)}});
+  const gGot=ps.filter(x=>D.people.find(p=>p.id===x.cid)?.group).reduce((s,x)=>s+x.amt,0);
+  const mName=`${MON[first.getMonth()]} ${first.getFullYear()}`;
+  $('main').innerHTML=ph('Reports',`${mName}${RP.m?'':', so far'}.`,`<select id="rm" style="width:auto" aria-label="Month"><option value="0"${!RP.m?' selected':''}>This month</option><option value="1"${RP.m===1?' selected':''}>Last month</option></select><button class="pri" id="xl">${IC.dl}Excel backup</button>`)+`
+  <div class="tiles">${tile('t-green','Collected',rs(got),`${ps.length} payments`)}${tile('t-blue','Lent',rs(lent.reduce((s,x)=>s+x.amt,0)),`${lent.length} new loans`)}${tile('t-lilac','Loans closed',closed.length,'fully repaid')}${tile('t-orange','Collection rate',`${rate(got,dueIn(()=>true))}%`,'of what was due')}</div>
+  <section class="card sec"><h2>Collected per day</h2><p class="mute">Highest day ${rs(mx)}. Hover or focus a bar for the amount.</p>
+   <div class="bars">${perDay.map((v,i)=>`<div class="${v===mx?'hi':''}" style="height:${v/mx*100}%" tabindex="0" data-t="${dm(daysArr[i])}: ${rs(v)}" aria-label="${dm(daysArr[i])}: ${rs(v)}"></div>`).join('')}</div><div class="bx"><span>${dm(from)}</span><span>${dm(to)}</span></div></section>
+  <div class="grid2c" style="margin-top:16px">
+   <section class="card sec"><h2>By collector</h2><p class="mute">Collected against what was due on their routes.</p>
+    ${byCol.map(x=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between"><b>${esc(x.c.name)}</b><b>${rs(x.g)} <span class="mute" style="font-weight:400">${x.r}%</span></b></div><div class="hbar" style="margin-top:6px"><i style="width:${x.r}%"></i></div></div>`).join('')}</section>
+   <section class="card sec"><h2>Groups and individuals</h2><p class="mute">Share of the money collected.</p>
+    <div class="split" style="margin-top:14px"><i style="width:${got?gGot/got*100:0}%;background:var(--cover)">${got&&gGot/got>.2?'Groups':''}</i><i style="width:${got?(got-gGot)/got*100:0}%;background:var(--ink)">${got&&(got-gGot)/got>.2?'Individuals':''}</i></div>
+    <div class="row"><span class="grow">Groups</span><b>${rs(gGot)}</b></div><div class="row"><span class="grow">Individuals</span><b>${rs(got-gGot)}</b></div></section></div>
+  <p class="mute" id="xlm" aria-live="polite" style="margin-top:12px"></p>`;
+  $('rm').addEventListener('change',e=>{RP.m=+e.target.value;render()});
+  $('xl').addEventListener('click',exportCsv);
+};
+let dlP=null;try{dlP=window.claude?.use?window.claude.use('downloads'):null}catch(e){}
+async function exportCsv(){
+  const q=v=>{const s=String(v??'');return/[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s};
+  const rows=[['Name','Phone','Village','Collector','Group','Leader','Loan','Daily','Given','Repaid','Balance','Days late','On time %','Latitude','Longitude']].concat(D.people.map(p=>{const l=loan(p),g=D.groups.find(x=>x.id===p.group);return[p.name,p.phone,p.village,colName(p.col),g?.name||'Individual',p.lead?'Yes':'',p.amt,p.inst,p.given,l.paid,l.bal,l.missed,l.onTime??'',p.lat??'',p.lng??'']}));
+  rows.push([]);rows.push(['Payments']);rows.push(['Date','Time','Borrower','Amount','How','Collector']);
+  D.pays.slice().sort((a,b)=>b.ts-a.ts).forEach(x=>rows.push([x.date,tm(x.ts),D.people.find(p=>p.id===x.cid)?.name,x.amt,x.via,x.by==='office'?'Office':colName(x.by)]));
+  const csv='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n'),fn=`khata-backup-${TODAY}.csv`;
+  let dl=null;try{dl=dlP?await dlP:null}catch(e){}
+  if(dl){try{await dl.save({filename:fn,data:csv});$('xlm').textContent=`Saved ${fn}. It opens in Excel.`;return}catch(e){$('xlm').textContent='Download was cancelled or blocked. Copying instead…'}}
+  try{await navigator.clipboard.writeText(csv.slice(1));$('xlm').textContent='Download is not available here, so the backup was copied. Paste it into Excel.'}catch(e){$('xlm').textContent='This view cannot download or copy. Open the console in Claude to back up.'}
+}
+
+/* ================= SETTINGS ================= */
+PAGES.settings=function(){
+  const c=D.cfg;
+  $('main').innerHTML=ph('Settings','Rules the console uses. Change them to match how you lend.')+`
+  <div class="grid2c"><section class="card sec"><h2>Loan plan</h2><p class="mute">Used to fill in the daily installment for new loans.</p>
+    <div class="switch"><div><b>Days</b><span>How long a loan runs</span></div><input id="sd" inputmode="numeric" value="${c.days}"></div>
+    <div class="switch"><div><b>Interest</b><span>Added on top, in percent</span></div><input id="sr" inputmode="numeric" value="${c.rate}"></div>
+    <p class="mute" style="font-size:14px">Example: ₹10,000 for ${c.days} days at ${c.rate}% is <b id="ex">${rs(dailyFor(10000))}</b> a day.</p></section>
+   <section class="card sec"><h2>Groups</h2><p class="mute">How group handovers are recorded.</p>
+    <div class="switch"><div><b>Leader can cover unpaid members</b><span>Adds a "Leader covered" choice in handovers</span></div><input type="checkbox" id="sl"${c.leaderCovers?' checked':''}></div></section>
+   <section class="card sec"><h2>House locations</h2><p class="mute">When the phone GPS is good enough.</p>
+    <div class="switch"><div><b>Accuracy needed</b><span>Ask to retry if worse than this</span></div><select id="sg">${[30,50,100].map(v=>`<option value="${v}"${c.gpsAcc===v?' selected':''}>±${v} m</option>`).join('')}</select></div></section>
+   <section class="card sec"><h2>Sample data</h2><p class="mute">Everything in this preview is sample data stored on this device.</p>
+    <button id="reset" class="ghost">Reset sample data</button></section></div>
+  <div class="btns" style="max-width:360px"><button class="pri" id="ss" style="justify-content:center">Save settings</button></div>`;
+  const upd=()=>{const d=+$('sd').value||100,r=+$('sr').value||0;$('ex').textContent=rs(Math.round(10000*(1+r/100)/d/10)*10)};$('sd').addEventListener('input',upd);$('sr').addEventListener('input',upd);
+  $('ss').addEventListener('click',()=>{const d=+$('sd').value,r=+$('sr').value;if(!(d>0)||!(r>=0)){toast('Days and interest must be numbers');return}Object.assign(c,{days:d,rate:r,leaderCovers:$('sl').checked,gpsAcc:+$('sg').value});save();toast('Settings saved')});
+  $('reset').addEventListener('click',()=>confirmDw('Reset sample data?','All entries, loans, groups and collectors added so far will be lost. This cannot be undone.','Erase everything',()=>{D=seed();save();closeDw();render();toast('Sample data reset')}));
+};
+
+render();
+}
+</script>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
